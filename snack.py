@@ -15,7 +15,6 @@ GREEN = (0, 255, 0)
 
 snake_block = 10
 snake_speed = 15
-# 食物尺寸：初始大尺寸，5分后切换为标准尺寸
 big_food = 16
 normal_food = 10
 
@@ -24,21 +23,17 @@ font = pygame.font.get_default_font()
 font_style = pygame.font.Font(font, 20)
 score_font = pygame.font.Font(font, 25)
 
-
 def show_score(score):
     text = score_font.render(f"Score: {score}", True, WHITE)
     screen.blit(text, (0, 0))
-
 
 def draw_snake(block, snake_body):
     for pos in snake_body:
         pygame.draw.rect(screen, GREEN, (pos[0], pos[1], block, block))
 
-
 def show_msg(text, color):
     msg = font_style.render(text, True, color)
     screen.blit(msg, (WIDTH // 6, HEIGHT // 3))
-
 
 def game_loop():
     game_over = False
@@ -49,9 +44,8 @@ def game_loop():
 
     snake_body = []
     snake_len = 1
-    food_size = big_food  # 初始使用大食物
+    food_size = big_food
 
-    # 生成食物，适配当前食物尺寸
     def create_food(size):
         x = round(random.randrange(0, WIDTH - size) / snake_block) * snake_block
         y = round(random.randrange(0, HEIGHT - size) / snake_block) * snake_block
@@ -61,7 +55,6 @@ def game_loop():
     clock = pygame.time.Clock()
 
     while not game_over:
-        # 游戏结束画面
         while game_close:
             screen.fill(BLACK)
             show_msg("Game Over! Q=Quit  C=Restart", RED)
@@ -77,23 +70,21 @@ def game_loop():
                         game_over = True
                         game_close = False
                     if event.key == pygame.K_c:
-                        # 重置所有状态
                         game_close = False
                         x, y = WIDTH // 2, HEIGHT // 2
                         x_change, y_change = 0, 0
                         snake_body = []
                         snake_len = 1
-                        food_size = big_food  # 重置为大食物
+                        food_size = big_food
                         food_x, food_y = create_food(food_size)
 
-        # 正常游戏事件
+        # 事件监听
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 game_over = True
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_q:
                     game_over = True
-                # 禁止反向移动
                 if event.key == pygame.K_LEFT and x_change != snake_block:
                     x_change = -snake_block
                     y_change = 0
@@ -107,7 +98,7 @@ def game_loop():
                     y_change = snake_block
                     x_change = 0
 
-        # 撞墙判定
+        # 撞墙
         if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT:
             game_close = True
 
@@ -123,7 +114,7 @@ def game_loop():
         if len(snake_body) > snake_len:
             del snake_body[0]
 
-        # 撞到自己判定
+        # 撞自己
         for seg in snake_body[:-1]:
             if seg == snake_head:
                 game_close = True
@@ -132,15 +123,17 @@ def game_loop():
         current_score = snake_len - 1
         show_score(current_score)
 
-        # 分数达到5，切换为小食物（只切换一次）
+        # 5分后缩小食物
         if current_score >= 5 and food_size == big_food:
             food_size = normal_food
             food_x, food_y = create_food(food_size)
 
         pygame.display.update()
 
-        # 吃到食物
-        if x == food_x and y == food_y:
+        # ========== 修复：矩形碰撞检测 ==========
+        snake_rect = pygame.Rect(x, y, snake_block, snake_block)
+        food_rect = pygame.Rect(food_x, food_y, food_size, food_size)
+        if snake_rect.colliderect(food_rect):
             food_x, food_y = create_food(food_size)
             snake_len += 1
 
@@ -148,7 +141,6 @@ def game_loop():
 
     pygame.quit()
     quit()
-
 
 if __name__ == "__main__":
     game_loop()
